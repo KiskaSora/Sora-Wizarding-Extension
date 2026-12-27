@@ -39,7 +39,7 @@ function grRank(rows,q){
  const raw=grNorm(q),words=grTokens(q).filter(w=>!['заклинание','магия','зелье','чары'].includes(w));
  if(!raw)return rows;if(!words.length)return rows.filter(e=>grNorm(grFields(e)).includes(raw));
  return rows.map(e=>{const title=grNorm([e.name,e.ru,e.incantation].filter(Boolean).join(' ')),body=grNorm(grFields(e)),tokens=new Set(grTokens(body).map(grStem));let score=title.includes(raw)?35:body.includes(raw)?12:0,hit=0;
- for(const w of words){const st=grStem(w);if(title.includes(w)){score+=10;hit++;}else if(tokens.has(st)||body.includes(w)){score+=5;hit++;}else if(grExpand(w).some(x=>tokens.has(x))){score+=2;hit++;}}
+ for(const w of words){const st=grStem(w);if(title.includes(w)){score+=10;hit++;}else if(tokens.has(st)||body.includes(w)){score+=5;hit++;}else if(grExpand(w).some(x=>tokens.has(x))||[...tokens].some(t=>w.length>=4&&t.startsWith(w))){score+=2;hit++;}}
  return {e,score:score+hit*2,hit};}).filter(x=>x.hit>0&&(words.length<3||x.hit>=Math.min(2,words.length))).sort((a,b)=>b.score-a.score).map(x=>x.e);
 }
 function grAuto(rows,chat){
@@ -80,7 +80,7 @@ function persistUI(){try{localStorage.setItem(ID+'-ui-v1',JSON.stringify({theme,
 function setTheme(id){theme=themes.some(t=>t.id===id)?id:'adaptive';const t=themes.find(t=>t.id===theme);root.dataset.theme=theme;edition.textContent=t.edition;subtitle.textContent=t.subtitle;sigil.innerHTML=t.sigil;for(const b of themeChoices.children)b.setAttribute('aria-pressed',String(b.dataset.theme===theme));persistUI()}
 function setTab(id){tab=id;limit=35;list.scrollTop=0;render()}
 function showSettings(show){settings.hidden=!show;if(show)settings.scrollTop=0;}
-function closePanel(){showSettings(false);root.hidden=true;}
+function closePanel(){search?.blur();showSettings(false);root.hidden=true;}
 function updateViewport(){if(!root)return;const v=window.visualViewport;const h=v?.height||window.innerHeight;root.style.setProperty('--swa-vh',h+'px');root.style.setProperty('--swa-vtop',(v?.offsetTop||0)+'px');root.classList.toggle('swa-short',h<510);}
 
 function el(t,s,c){const x=document.createElement(t);if(s!==undefined)x.textContent=s;if(c)x.className=c;return x}
@@ -150,13 +150,13 @@ function init(){
  settings=el('section',undefined,'swa-settings');settings.hidden=true;settings.setAttribute('aria-label','Настройки');
  const st=el('div',undefined,'swa-topline');st.append(el('span','The Raven’s Grimoire','swa-micro'),ico('back','Назад',()=>showSettings(false)));
  themeChoices=el('div',undefined,'swa-themechoices');
- for(const t of themes){const choice=button('',()=>setTheme(t.id));choice.className='swa-choice';choice.dataset.theme=t.id;choice.append(el('strong',t.title),el('small',t.desc));const swatches=el('div',undefined,'swa-swatches');for(const color of t.colors){const sw=el('i');sw.style.backgroundColor=color;swatches.append(sw)}if(!t.colors.length){for(const color of ['var(--swa-bg)','var(--swa-edge)','var(--swa-accent)']){const sw=el('i');sw.style.backgroundColor=color;swatches.append(sw)}}choice.append(swatches);themeChoices.append(choice)}
+ for(const t of themes){const choice=button('',()=>setTheme(t.id));choice.className='swa-choice';choice.dataset.theme=t.id;choice.append(el('strong',t.title),el('small',t.desc));const swatches=el('div',undefined,'swa-swatches');for(const color of t.colors){const sw=el('i');sw.style.backgroundColor=color;swatches.append(sw)}if(!t.colors.length){for(const color of ['var(--SmartThemeBlurTintColor,#222732)','var(--SmartThemeBorderColor,#858a96)','var(--SmartThemeEmColor,#e5e8ef)']){const sw=el('i');sw.style.backgroundColor=color;swatches.append(sw)}}choice.append(swatches);themeChoices.append(choice)}
  function settingRow(label,control){const r=el('div',undefined,'swa-settingrow');r.append(el('span',label),control);return r}
  settingsAuto=button('',toggleAuto);settingsAuto.className='swa-action';
  contextBtn=button('Очистить ручной (0)',clearManual);contextBtn.className='swa-action';
- load=button('Загрузить',()=>{remote()});load.className='swa-action';
+ load=button('Загрузить',()=>{showSettings(false);setTab('all');remote()});load.className='swa-action';
  const site=el('a','Сайт энциклопедии ↗');site.href=PAGE;site.target='_blank';site.rel='noopener noreferrer';
- settings.append(st,el('h2','Облик гримуара'),themeChoices,el('h2','Справочник'),settingRow('Автоподбор в этом чате',settingsAuto),settingRow('Ручной контекст',contextBtn),settingRow('Внешний каталог (EN)',load),settingRow('Обновить русскую базу',labelButton('refresh','Обновить',refresh)),settingRow('Энциклопедия',site),el('p','Автоподбор выполняется локально. Цвета Adaptive берутся из текущей темы Таверны.','swa-settings-note'));
+ settings.append(st,el('h2','Облик гримуара'),themeChoices,el('h2','Справочник'),settingRow('Автоподбор в этом чате',settingsAuto),settingRow('Ручной контекст',contextBtn),settingRow('Внешний каталог (EN)',load),settingRow('Обновить русскую базу',labelButton('refresh','Обновить',()=>{showSettings(false);refresh()})),settingRow('Энциклопедия',site),el('p','Автоподбор выполняется локально. Цвета Adaptive берутся из текущей темы Таверны.','swa-settings-note'));
  root.append(header,list,tabs,settings);document.body.append(root);setTheme(theme);updateViewport();
  const opener=button('✦ Гримуар',()=>{if(!root.hidden){closePanel();return}root.hidden=false;updateViewport();render();if(!entries.length)refresh()});opener.id='swa-open';const host=document.querySelector('#extensionsMenu');if(host)host.append(opener);else{opener.classList.add('swa-fallback');document.body.append(opener)}
  window.addEventListener('resize',updateViewport,{passive:true});window.visualViewport?.addEventListener('resize',updateViewport,{passive:true});window.visualViewport?.addEventListener('scroll',updateViewport,{passive:true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden){e.stopPropagation();if(!settings.hidden)showSettings(false);else closePanel()}});
