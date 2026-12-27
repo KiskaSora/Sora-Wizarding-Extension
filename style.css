@@ -1,1 +1,19 @@
 #sora-wizarding-archive[hidden]{display:none!important}#sora-wizarding-archive{position:fixed;z-index:10020;right:12px;bottom:70px;width:min(440px,calc(100vw - 24px));max-height:min(76vh,680px);display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--SmartThemeBorderColor,#6e8094);border-radius:14px;background:var(--SmartThemeBlurTintColor,#182536);color:var(--SmartThemeBodyColor,#e5ebf1);box-shadow:0 12px 38px #0007;backdrop-filter:blur(20px);box-sizing:border-box}#sora-wizarding-archive .swa-head{display:flex;align-items:center;justify-content:space-between;font-size:18px}#sora-wizarding-archive .swa-controls,#sora-wizarding-archive .swa-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#sora-wizarding-archive input{width:100%;box-sizing:border-box}#sora-wizarding-archive select{max-width:100%}#sora-wizarding-archive .swa-results{overflow:auto;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:7px;padding-right:3px}#sora-wizarding-archive .swa-card{border:1px solid var(--SmartThemeBorderColor,#546477);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:5px;background:var(--SmartThemeChatTintColor,#151e2b)}#sora-wizarding-archive .swa-card p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9em}#sora-wizarding-archive small{opacity:.75;overflow-wrap:anywhere}#sora-wizarding-archive button{width:auto;min-width:0;margin:0;padding:5px 8px;white-space:normal}#swa-open{width:auto;white-space:nowrap}#swa-open.swa-fallback{position:fixed;bottom:70px;right:12px;z-index:10010}@media(max-width:600px){#sora-wizarding-archive{bottom:64px;max-height:72dvh;right:6px;width:calc(100vw - 12px);padding:9px}}
+#sora-wizarding-archive{font-size:13px;line-height:1.4;gap:6px;isolation:isolate}
+#sora-wizarding-archive .swa-head{font-size:16px;flex-shrink:0}
+#sora-wizarding-archive .swa-controls{display:block;flex-shrink:0}
+#sora-wizarding-archive .swa-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
+#sora-wizarding-archive .swa-toolbar select{width:auto;min-width:0;flex:1 1 90px;font:inherit;padding:4px 5px}
+#sora-wizarding-archive .swa-toolbar button,#sora-wizarding-archive .swa-toolbar summary{font-size:12px;line-height:1.3;padding:5px 7px;cursor:pointer}
+#sora-wizarding-archive .swa-toolbar [aria-pressed=true]{border-color:var(--SmartThemeBodyColor,#d5e2ef);background:var(--SmartThemeChatTintColor,#33475b)}
+#sora-wizarding-archive .swa-options{position:relative;font-size:12px}
+#sora-wizarding-archive .swa-options[open]{flex-basis:100%;display:flex;gap:8px;align-items:center}
+#sora-wizarding-archive .swa-options a{display:inline-block;margin:3px 8px;color:inherit}
+#sora-wizarding-archive .swa-auto:empty{display:none}
+#sora-wizarding-archive .swa-auto{border-left:2px solid currentColor;padding-left:7px}
+#sora-wizarding-archive .swa-card{padding:8px;gap:3px}
+#sora-wizarding-archive .swa-card strong{font-size:1.05em}
+#sora-wizarding-archive .swa-card button{font-size:12px}
+#sora-wizarding-archive .swa-results{flex:1 1 auto}
+#sora-wizarding-archive .swa-controls input{font-size:14px;margin:0}
+@media(max-width:600px){#sora-wizarding-archive{max-height:min(70dvh,650px);font-size:13px;bottom:70px}#sora-wizarding-archive .swa-toolbar{gap:4px}#sora-wizarding-archive .swa-head{font-size:15px}}
