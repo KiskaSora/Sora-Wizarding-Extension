@@ -101,3 +101,9 @@
 #sora-wizarding-archive.swa-short .swa-tabs{padding:3px}
 #sora-wizarding-archive.swa-short .swa-tab{padding:3px}
 #sora-wizarding-archive.swa-short .swa-tab svg{width:16px;height:16px}
+
+#sora-wizarding-archive[data-theme=adaptive] .swa-brand h2,#sora-wizarding-archive[data-theme=adaptive] .swa-entrytitle h3,#sora-wizarding-archive[data-theme=adaptive] .swa-settings h2{font-family:inherit}
+#sora-wizarding-archive[data-theme=adaptive] .swa-tab.swa-tab-active{background:color-mix(in srgb,var(--swa-accent) 16%,transparent);outline:1px solid var(--swa-edge)}
+#sora-wizarding-archive[data-theme=adaptive] .swa-settings{background:var(--swa-bg);backdrop-filter:blur(24px)}
+#sora-wizarding-archive .swa-search:focus-within{border-color:var(--swa-accent)}
+@media(max-width:360px){#sora-wizarding-archive .swa-micro{letter-spacing:1px}#sora-wizarding-archive .swa-actions .swa-action{padding:6px;font-size:11px}}
