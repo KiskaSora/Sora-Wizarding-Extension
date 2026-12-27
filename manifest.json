@@ -6,6 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "KiskaSora",
-  "version": "0.1.0",
-  "homePage": "https://github.com/KiskaSora/Sora-Wizarding-Extension"
+  "version": "0.2.0",
+  "homePage": "https://github.com/KiskaSora/Sora-Wizarding-Extension",
+  "generate_interceptor": "soraGrimoireInterceptor"
 }
