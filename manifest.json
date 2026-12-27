@@ -1,0 +1,11 @@
+{
+  "display_name": "The Raven's Grimoire",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "KiskaSora",
+  "version": "0.1.0",
+  "homePage": "https://github.com/KiskaSora/Sora-Wizarding-Extension"
+}
