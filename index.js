@@ -34,7 +34,7 @@ const grGroups=[
 ].map(g=>new Set(g.map(grStem)));
 const grTokens=s=>grNorm(s).split(' ').filter(w=>w.length>=2&&!grStop.has(w));
 const grExpand=w=>{const s=grStem(w);return [s,...grGroups.filter(g=>g.has(s)).flatMap(g=>[...g])]};
-const grFields=e=>[e.name,e.ru,e.incantation,e.keywords,e.description,e.details].filter(Boolean).join(' ');
+const grFields=e=>[e.name,e.ru,e.incantation,e.keywords,e.description,e.details,e.spellClassLabel,e.magicType,...(e.spellTagLabels||[])].filter(Boolean).join(' ');
 function grRank(rows,q){
  const raw=grNorm(q),words=grTokens(q).filter(w=>!['заклинание','магия','зелье','чары'].includes(w));
  if(!raw)return rows;if(!words.length)return rows.filter(e=>grNorm(grFields(e)).includes(raw));
@@ -58,11 +58,18 @@ function grAuto(rows,chat){
 }
 
 
+
+const spellTaxonomy=[{"id":"counter","label":"Контрзаклятия","glyph":"chain"},{"id":"healing","label":"Лечебная магия","glyph":"heal"},{"id":"defense","label":"Защитная магия","glyph":"shield"},{"id":"attack","label":"Атакующая магия","glyph":"wand"},{"id":"restraint","label":"Сдерживание и обездвиживание","glyph":"chain"},{"id":"dark","label":"Тёмная магия и проклятия","glyph":"moon"},{"id":"unforgivable","label":"Непростительные проклятия","glyph":"moon"},{"id":"diagnostic","label":"Диагностика и обнаружение","glyph":"eye"},{"id":"mind","label":"Разум, память и эмоции","glyph":"eye"},{"id":"household","label":"Бытовые и ремонтные чары","glyph":"wand"},{"id":"elements","label":"Стихийная магия и свет","glyph":"flame"},{"id":"movement","label":"Перемещение и левитация","glyph":"wing"},{"id":"transfiguration","label":"Трансфигурация и создание","glyph":"star"},{"id":"stealth","label":"Сокрытие и охрана","glyph":"moon"},{"id":"enchant","label":"Артефакторика и зачарование","glyph":"gem"},{"id":"jinx","label":"Сглазы и розыгрыши","glyph":"wand"},{"id":"utility","label":"Специальные и учебные чары","glyph":"book"}];
+const spellLabel=e=>e.spellClassLabel||'Не классифицировано';
+const spellMeta=e=>e.category==='spells'?[spellLabel(e),e.magicType,e.formula?'Формула: '+e.formula:e.formulaStatus,e.legal,e.related?.length?'Связанные справки (не обязательно контрзаклятия): '+e.related.join(', '):''].filter(Boolean):[];
+const spellFilter=(e,v)=>!v||e.category==='spells'&&(v==='unclassified'?!e.spellClass:(e.spellTags||[e.spellClass]).includes(v));
+function atlasURL(e){return typeof e.illustration==='string'&&/^illustrations\/bestiary-atlas\.svg#[a-z]+$/.test(e.illustration)?'https://raw.githubusercontent.com/KiskaSora/Sora-Wizarding-Archive-/main/'+e.illustration:null}
+
 const ctx=()=>globalThis.SillyTavern?.getContext?.();
 const n=v=>String(v??'').toLowerCase().replace(/ё/g,'е');
 const val=x=>Array.isArray(x)?x.join(', '):typeof x==='string'||typeof x==='number'?String(x):'';
 let entries=[],external=[],selected=new Map(),loaded=new Set(),busy=false,limit=35,chatKey='',note='';
-let root,search,select,list,status,load,contextBtn,autoBtn,autoList,settings,edition,subtitle,sigil,tabs,themeChoices,selectedCount,clearQuery,settingsAuto;
+let spellSelect;let root,search,select,list,status,load,contextBtn,autoBtn,autoList,settings,edition,subtitle,sigil,tabs,themeChoices,selectedCount,clearQuery,settingsAuto;
 let autoEntries=[],autoEnabled=false,tab='all',theme='adaptive',favorites=new Set();
 const autoKey=()=>ID+'-auto-'+current();
 const themes=[
@@ -75,7 +82,7 @@ const glyph={spells:'wand',creatures:'paw',potions:'potion',artifacts:'gem',plan
 function svg(k,box='0 0 24 24'){const e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox',box);e.setAttribute('aria-hidden','true');e.innerHTML=icons[k]||'';return e}
 function ico(k,label,fn,cls='swa-iconbtn'){const e=button('',fn);e.className=cls;e.title=label;e.setAttribute('aria-label',label);e.append(svg(k));return e}
 function labelButton(k,label,fn,cls='swa-action'){const e=button('',fn);e.className=cls;e.append(svg(k),el('span',label));return e}
-function entryGlyph(e){const key=grNorm([e.name,e.ru,e.keywords].join(' '));if(e.category==='spells'){if(/исцел|лечение|лечить|рана|episkey|ferula/.test(key))return 'heal';if(/щит|protego|защита/.test(key))return 'shield';if(/свет|lumos|nox/.test(key))return 'star';if(/огонь|пламя|incendio/.test(key))return 'flame';if(/диагност|revelio|выявить/.test(key))return 'eye';if(/цепи|оковы|relashio/.test(key))return 'chain'}if(e.category==='creatures'){if(/дракон|dragon/.test(key))return 'dragon';if(/змей|василиск|basilisk/.test(key))return 'snake';if(/птица|феникс|phoenix|гиппогриф|hippogriff|фестрал|thestral/.test(key))return 'wing';if(/дементор|dementor/.test(key))return 'moon'}return glyph[e.category]||'book'}
+function entryGlyph(e){if(e.category==='spells'&&e.glyph&&icons[e.glyph])return e.glyph;const key=grNorm([e.name,e.ru,e.keywords].join(' '));if(e.category==='spells'){if(/исцел|лечение|лечить|рана|episkey|ferula/.test(key))return 'heal';if(/щит|protego|защита/.test(key))return 'shield';if(/свет|lumos|nox/.test(key))return 'star';if(/огонь|пламя|incendio/.test(key))return 'flame';if(/диагност|revelio|выявить/.test(key))return 'eye';if(/цепи|оковы|relashio/.test(key))return 'chain'}if(e.category==='creatures'){if(/дракон|dragon/.test(key))return 'dragon';if(/змей|василиск|basilisk/.test(key))return 'snake';if(/птица|феникс|phoenix|гиппогриф|hippogriff|фестрал|thestral/.test(key))return 'wing';if(/дементор|dementor/.test(key))return 'moon'}return glyph[e.category]||'book'}
 function persistUI(){try{localStorage.setItem(ID+'-ui-v1',JSON.stringify({theme,favorites:[...favorites]}))}catch{}}
 function setTheme(id){theme=themes.some(t=>t.id===id)?id:'adaptive';const t=themes.find(t=>t.id===theme);root.dataset.theme=theme;edition.textContent=t.edition;subtitle.textContent=t.subtitle;sigil.innerHTML=t.sigil;for(const b of themeChoices.children)b.setAttribute('aria-pressed',String(b.dataset.theme===theme));persistUI()}
 function setTab(id){tab=id;limit=35;list.scrollTop=0;render()}
@@ -87,12 +94,12 @@ function el(t,s,c){const x=document.createElement(t);if(s!==undefined)x.textCont
 function button(s,f){const x=el('button',s);x.type='button';x.className='menu_button';x.onclick=f;return x}
 function normalize(x,c){return {id:c+':'+(x.slug||x.id),category:c,name:val(x.incantation||x.name),incantation:val(x.incantation),image:val(x.image),description:[x.effect,x.summary,x.description,x.characteristics,x.ingredients&&('Ingredients: '+x.ingredients),x.side_effects&&('Side effects: '+x.side_effects),x.difficulty&&('Difficulty: '+x.difficulty),x.light&&('Light: '+x.light),x.hand&&('Wand movement: '+x.hand)].map(val).filter(Boolean).join(' · ')||'Подробности в источнике.',keywords:[x.incantation,x.category,x.classification,x.ingredients,x.native_to,x.house].map(val).filter(Boolean).join(' · '),canon:'Внешний каталог · канон не размечен',source:val(x.wiki)||'https://hogwarts-api.com/'}}
 function merged(){const m=new Map(external.map(e=>[e.id,e]));for(const e of entries){const prev=m.get(e.id)||external.find(x=>x.category===e.category&&grNorm(x.name)===grNorm(e.name));if(prev&&prev.id!==e.id)m.delete(prev.id);m.set(e.id,{...prev,...e});}return [...m.values()]}
-function format(e){return [e.name+(e.ru?' / '+e.ru:''),e.description,e.details,e.keywords,e.canon].filter(Boolean).join(' — ').slice(0,1200)}
+function format(e){return [e.name+(e.ru?' / '+e.ru:''),e.description,e.details,...spellMeta(e),e.keywords,e.canon].filter(Boolean).join(' — ').slice(0,1200)}
 function render(){
  if(!root)return;
  const all=merged(),autoOnly=autoEntries.filter(e=>!selected.has(e.id)).slice(0,Math.max(0,6-selected.size)),combined=[...selected.values(),...autoOnly];
  let pool=tab==='context'?combined:tab==='favorites'?all.filter(e=>favorites.has(e.id)):all;
- const rows=grRank(pool.filter(e=>tab==='context'||select.value==='all'||select.value===e.category),search.value);
+ spellSelect.hidden=select.value!=='spells'||tab==='context';const rows=grRank(pool.filter(e=>tab==='context'||((select.value==='all'||select.value===e.category)&&(select.value!=='spells'||spellFilter(e,spellSelect.value)))),search.value);
  list.replaceChildren();
  const section=el('div',tab==='favorites'?'Избранные записи':tab==='context'?'Справки в текущем чате':'Магический каталог','swa-section-label');list.append(section);
  if(!rows.length)list.append(el('div',tab==='favorites'?'Отметь звёздочкой любимые справки.':tab==='context'?'Контекст пока пуст. Добавь справки из каталога или включи авто.':'Ничего не найдено. Попробуй другой запрос.','swa-empty'));
@@ -100,7 +107,7 @@ function render(){
  const active=selected.has(e.id),automatic=autoOnly.some(x=>x.id===e.id),fav=favorites.has(e.id);
  const card=el('article',undefined,'swa-card'+(active||automatic?' swa-active':''));
  const head=el('div',undefined,'swa-entryhead'),mark=el('div',undefined,'swa-glyph');mark.append(svg(entryGlyph(e)));const title=el('div',undefined,'swa-entrytitle');title.append(el('h3',e.ru||e.name),el('small',(e.ru?e.name+' · ':'EN · ')+(cats[e.category]||e.category)+(automatic?' · Авто':'')));
- const star=ico('star',fav?'Убрать из избранного':'В избранное',()=>{fav?favorites.delete(e.id):favorites.add(e.id);persistUI();render()},'swa-star');star.setAttribute('aria-pressed',String(fav));head.append(mark,title,star);card.append(head,el('p',e.description));
+ const star=ico('star',fav?'Убрать из избранного':'В избранное',()=>{fav?favorites.delete(e.id):favorites.add(e.id);persistUI();render()},'swa-star');star.setAttribute('aria-pressed',String(fav));head.append(mark,title,star);card.append(head);if(e.category==='spells'){const tags=el('div',undefined,'swa-spell-tags');tags.append(el('span',spellLabel(e)),el('span',e.magicType||'Тип не уточнён'));card.append(tags)}if(e.category==='creatures'&&atlasURL(e)){const im=el('img');im.src=atlasURL(e);im.alt=e.ru||e.name;im.loading='lazy';im.referrerPolicy='no-referrer';im.className='swa-atlas-img';im.onerror=()=>im.remove();card.append(im,el('small',e.illustrationKind||'Авторская зарисовка','swa-atlas-caption'))}card.append(el('p',e.description));if(e.category==='spells'){const meta=el('details');meta.append(el('summary','Формула и классификация'),el('p',spellMeta(e).join('\n')));card.append(meta)}
  if(e.details){const d=el('details');d.append(el('summary','Подробнее'),el('p',e.details));card.append(d)}
  const actions=el('div',undefined,'swa-actions');
  const toggle=labelButton(active?'check':'plus',active?'В контексте':automatic?'Закрепить':'В контекст',()=>{if(selected.has(e.id))selected.delete(e.id);else if(selected.size<6)selected.set(e.id,e);else{note='Максимум 6 записей';render();return}apply();render()},'swa-action swa-primary');
@@ -139,10 +146,10 @@ function init(){
  const ornament=el('div',undefined,'swa-ornament');ornament.append(el('span','✧ ◇ ✧'));
  const controls=el('div',undefined,'swa-controls'),searchWrap=el('div',undefined,'swa-search');search=el('input');search.type='search';search.placeholder='Заклинание, эффект, существо…';search.autocomplete='off';search.setAttribute('aria-label','Поиск');search.oninput=()=>{limit=35;list.scrollTop=0;render()};
  clearQuery=ico('close','Очистить поиск',()=>{search.value='';limit=35;list.scrollTop=0;render()});searchWrap.append(svg('search'),search,clearQuery);
- select=el('select');select.setAttribute('aria-label','Раздел');for(const [k,v] of Object.entries(cats)){const o=el('option',k==='all'?'Все разделы':v);o.value=k;select.append(o)}select.onchange=()=>{limit=35;list.scrollTop=0;render()};
+ select=el('select');select.setAttribute('aria-label','Раздел');for(const [k,v] of Object.entries(cats)){const o=el('option',k==='all'?'Все разделы':v);o.value=k;select.append(o)}select.onchange=()=>{spellSelect.value='';limit=35;list.scrollTop=0;render()};spellSelect=el('select');spellSelect.className='swa-spell-filter';spellSelect.setAttribute('aria-label','Направление магии');spellSelect.hidden=true;for(const [id,label] of [['','Все направления магии'],...spellTaxonomy.map(t=>[t.id,t.label]),['unclassified','Не классифицировано']]){const o=el('option',label);o.value=id;spellSelect.append(o)}spellSelect.onchange=()=>{limit=35;list.scrollTop=0;render()};
  autoBtn=button('',toggleAuto);autoBtn.className='swa-auto-toggle';autoBtn.title='Автоподбор только в этом чате';autoBtn.append(el('span',undefined,'swa-dot'),el('span','Авто'));
  const toolbar=el('div',undefined,'swa-toolbar');toolbar.append(select,autoBtn,ico('refresh','Обновить базу',refresh),ico('more','Меню',()=>showSettings(true)));
- controls.append(searchWrap,toolbar);
+ controls.append(searchWrap,toolbar,spellSelect);
  const summary=el('div',undefined,'swa-summaryline');status=el('small');status.setAttribute('role','status');selectedCount=el('strong');summary.append(status,selectedCount);autoList=el('div',undefined,'swa-autoresult');header.append(top,brand,ornament,controls,summary,autoList);
  list=el('div',undefined,'swa-results');
  tabs=el('nav',undefined,'swa-tabs');tabs.setAttribute('aria-label','Навигация');
